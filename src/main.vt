@@ -1,0 +1,219 @@
+import math;
+import text;
+
+class Complex {
+    double re;
+    double im;
+    def init(self, re, im) {
+        self.re = re;
+        self.im = im;
+    }
+    def add(self, other) {
+        return Complex(self.re + other.re, self.im + other.im);
+    }
+    def sub(self, other) {
+        return Complex(self.re - other.re, self.im - other.im);
+    }
+    def mul(self, other) {
+        return Complex(self.re * other.re - self.im * other.im,
+                       self.re * other.im + self.im * other.re);
+    }
+    def div(self, other) {
+        double d = other.re * other.re + other.im * other.im;
+        if (d == 0.0) {
+            raise ZeroDivisionError("Complex: division by zero");
+        }
+        return Complex((self.re * other.re + self.im * other.im) / d,
+                       (self.im * other.re - self.re * other.im) / d);
+    }
+    def neg(self) { return Complex(-self.re, -self.im); }
+    def conj(self) { return Complex(self.re, -self.im); }
+    def abs2(self) { return self.re * self.re + self.im * self.im; }
+    def abs(self) { return math.hypot(self.re, self.im); }
+    def arg(self) { return math.atan2(self.im, self.re); }
+    def inv(self) {
+        double d = self.abs2();
+        if (d == 0.0) {
+            raise ZeroDivisionError("Complex: inverse of zero");
+        }
+        return Complex(self.re / d, -self.im / d);
+    }
+    def pow_int(self, n) {
+        if (n == 0) { return Complex(1.0, 0.0); }
+        if (n < 0) { return self.inv().pow_int(-n); }
+        Complex result = Complex(1.0, 0.0);
+        Complex base   = Complex(self.re, self.im);
+        long e = n;
+        while (e > 0) {
+            if ((e & 1) == 1) { result = result.mul(base); }
+            base = base.mul(base);
+            e = e >> 1;
+        }
+        return result;
+    }
+    def exp(self) {
+        double m = math.exp(self.re);
+        return Complex(m * math.cos(self.im), m * math.sin(self.im));
+    }
+    def log(self) {
+        if (self.abs2() == 0.0) {
+            raise ValueError("Complex: logarithm of zero");
+        }
+        return Complex(math.log(self.abs()), self.arg());
+    }
+    def sqrt(self) {
+        if (self.abs2() == 0.0) { return Complex(0.0, 0.0); }
+        double r = self.abs();
+        double a = math.sqrt((r + self.re) / 2.0);
+        double b = math.sqrt((r - self.re) / 2.0);
+        if (self.im < 0.0) { b = -b; }
+        return Complex(a, b);
+    }
+    def cpow(self, other) {
+        if (self.abs2() == 0.0) {
+            if (other.re == 0.0 && other.im == 0.0) { return Complex(1.0, 0.0); }
+            if (other.im == 0.0 && other.re > 0.0) { return Complex(0.0, 0.0); }
+            raise ValueError("Complex: zero to a non-positive power");
+        }
+        return other.mul(self.log()).exp();
+    }
+    def sin(self) {
+        return Complex(math.sin(self.re) * math.cosh(self.im),
+                       math.cos(self.re) * math.sinh(self.im));
+    }
+    def cos(self) {
+        return Complex(math.cos(self.re) * math.cosh(self.im),
+                       -math.sin(self.re) * math.sinh(self.im));
+    }
+    def tan(self) { return self.sin().div(self.cos()); }
+    def sinh(self) {
+        return Complex(math.sinh(self.re) * math.cos(self.im),
+                       math.cosh(self.re) * math.sin(self.im));
+    }
+    def cosh(self) {
+        return Complex(math.cosh(self.re) * math.cos(self.im),
+                       math.sinh(self.re) * math.sin(self.im));
+    }
+    def tanh(self) { return self.sinh().div(self.cosh()); }
+    def eq(self, other) {
+        return self.re == other.re && self.im == other.im;
+    }
+    def ne(self, other) { return !self.eq(other); }
+    def approx_eq(self, other, eps = 1e-12) {
+        return math.hypot(self.re - other.re, self.im - other.im) <= eps;
+    }
+    def is_real(self) { return self.im == 0.0; }
+    def is_imag(self) { return self.re == 0.0; }
+    def to_polar(self) { return (self.abs(), self.arg()); }
+    def to_str(self) {
+        if (self.im == 0.0) { return str(self.re); }
+        double aim = self.im;
+        if (aim < 0.0) { aim = -aim; }
+        str ims = "i";
+        if (aim != 1.0) { ims = str(aim) + "i"; }
+        if (self.re == 0.0) {
+            if (self.im < 0.0) { return "-" + ims; }
+            return ims;
+        }
+        if (self.im > 0.0) {
+            return str(self.re) + " + " + ims;
+        }
+        return str(self.re) + " - " + ims;
+    }
+}
+
+def c(re, im) { return Complex(re, im); }
+def from_real(x) { return Complex(x, 0.0); }
+def from_imag(y) { return Complex(0.0, y); }
+def from_polar(r, theta) {
+    return Complex(r * math.cos(theta), r * math.sin(theta));
+}
+def parse(s) {
+    str t = text.replace(text.trim(s), " ", "");
+    t = text.replace(t, "I", "i");
+    long n = text.len(t);
+    if (n == 0) {
+        raise ValueError("Complex: empty string");
+    }
+    if (text.char_at(t, n - 1) == 105) {
+        str body = text.slice(t, 0, n - 1);
+        if (body == "" || body == "+") { return Complex(0.0, 1.0); }
+        if (body == "-") { return Complex(0.0, -1.0); }
+        long k = -1;
+        long i = 1;
+        while (i < text.len(body)) {
+            int ch = text.char_at(body, i);
+            if (ch == 43 || ch == 45) { k = i; }
+            i = i + 1;
+        }
+        if (k < 0) {
+            return Complex(0.0, double(body));
+        }
+        str re_part = text.slice(body, 0, k);
+        str im_part = text.slice(body, k, text.len(body));
+        if (im_part == "+") { im_part = "1"; }
+        if (im_part == "-") { im_part = "-1"; }
+        return Complex(double(re_part), double(im_part));
+    }
+    return Complex(double(t), 0.0);
+}
+
+def add(a, b) { return a.add(b); }
+def sub(a, b) { return a.sub(b); }
+def mul(a, b) { return a.mul(b); }
+def div(a, b) { return a.div(b); }
+def neg(a) { return a.neg(); }
+def inv(a) { return a.inv(); }
+def conj(a) { return a.conj(); }
+def abs_(a) { return a.abs(); }
+def abs2(a) { return a.abs2(); }
+def arg(a) { return a.arg(); }
+def real(a) { return a.re; }
+def imag(a) { return a.im; }
+def pow_int(a, n) { return a.pow_int(n); }
+def cpow(a, b) { return a.cpow(b); }
+def exp(a) { return a.exp(); }
+def log(a) { return a.log(); }
+def sqrt(a) { return a.sqrt(); }
+def sin(a) { return a.sin(); }
+def cos(a) { return a.cos(); }
+def tan(a) { return a.tan(); }
+def sinh(a) { return a.sinh(); }
+def cosh(a) { return a.cosh(); }
+def tanh(a) { return a.tanh(); }
+def eq(a, b) { return a.eq(b); }
+def ne(a, b) { return a.ne(b); }
+def approx_eq(a, b, eps = 1e-12) { return a.approx_eq(b, eps); }
+def to_str(a) { return a.to_str(); }
+def to_polar(a) { return a.to_polar(); }
+def is_real(a) { return a.is_real(); }
+def is_imag(a) { return a.is_imag(); }
+def add_real(a, k) { return a.add(Complex(k, 0.0)); }
+def sub_real(a, k) { return a.sub(Complex(k, 0.0)); }
+def mul_real(a, k) { return a.mul(Complex(k, 0.0)); }
+def div_real(a, k) {
+    if (k == 0.0) {
+        raise ZeroDivisionError("Complex: division by zero");
+    }
+    return a.div(Complex(k, 0.0));
+}
+
+Complex ZERO = Complex(0.0, 0.0);
+Complex ONE  = Complex(1.0, 0.0);
+Complex I    = Complex(0.0, 1.0);
+
+Complex operator Complex a + Complex b { return a.add(b); }
+Complex operator Complex a - Complex b { return a.sub(b); }
+Complex operator Complex a * Complex b { return a.mul(b); }
+Complex operator Complex a / Complex b { return a.div(b); }
+Complex operator - Complex a           { return a.neg(); }
+Complex operator Complex a + double k  { return a.add(Complex(k, 0.0)); }
+Complex operator double k + Complex a  { return Complex(k, 0.0).add(a); }
+Complex operator Complex a - double k  { return a.sub(Complex(k, 0.0)); }
+Complex operator double k - Complex a  { return Complex(k, 0.0).sub(a); }
+Complex operator Complex a * double k  { return a.mul(Complex(k, 0.0)); }
+Complex operator double k * Complex a  { return Complex(k, 0.0).mul(a); }
+Complex operator Complex a / double k  { return div_real(a, k); }
+Complex operator double k / Complex a  { return Complex(k, 0.0).div(a); }
+bool operator Complex a == Complex b   { return a.eq(b); }
+bool operator Complex a != Complex b   { return a.ne(b); }

@@ -1,0 +1,11 @@
+import main;
+
+auto z = main.parse("3+4i");
+auto w = main.parse("1-2i");
+
+print(z.to_str());
+print((z + w).to_str());
+print((z * w).to_str());
+print((z / w).to_str());
+print(main.abs_(z));
+print(main.sqrt(main.parse("-4")).to_str());
